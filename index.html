@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DIPANSHUBOT | Image & Vision</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #8884; border-radius: 10px; }
+        body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; margin: 0; font-family: 'Inter', sans-serif; }
+        #app-root { display: none; height: 100%; width: 100%; }
+        #loading { display: flex; align-items: center; justify-content: center; height: 100vh; background: #fff; }
+        .chat-container { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
+        .dark body { background-color: #0e0e10; color: #ececec; }
+        .dark .bg-sidebar { background-color: #171719; }
+        .dark .bg-card { background-color: #1e1e20; }
+        .dark .border-dim { border-color: #2d2d30; }
+        .prose pre { background: #1a1a1a; padding: 1.25rem; border-radius: 1rem; overflow-x: auto; color: #e0e0e0; border: 1px solid #333; }
+        .image-preview-container { display: none; padding: 10px; background: rgba(0,0,0,0.05); border-radius: 15px; margin-bottom: 8px; position: relative; }
+        .dark .image-preview-container { background: rgba(255,255,255,0.05); }
+    </style>
+</head>
+<body class="bg-white text-gray-900 transition-colors duration-300">
+
+    <div id="loading">
+        <div class="text-center">
+            <div class="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p class="text-gray-500 font-semibold uppercase text-xs">Upgrading DIPANSHUBOT...</p>
+        </div>
+    </div>
+
+    <div id="app-root" class="flex overflow-hidden">
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 bg-gray-50 border-r border-gray-100 transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-300 flex flex-col dark:bg-sidebar dark:border-dim">
+            <div class="p-6"><button onclick="createNewChat()" class="w-full py-3 bg-blue-600 text-white rounded-2xl shadow-lg font-bold hover:bg-blue-700 transition-all"><i class="fas fa-plus"></i> New Session</button></div>
+            <div id="chat-list" class="flex-1 overflow-y-auto px-4 space-y-2"></div>
+            <div class="p-4 border-t dark:border-dim space-y-2">
+                <button onclick="toggleDarkMode()" class="w-full flex items-center gap-3 p-3 hover:bg-gray-200 dark:hover:bg-white/5 rounded-xl transition text-sm font-medium"><i class="fas fa-moon opacity-70"></i> <span>Night Mode</span></button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col min-w-0 bg-white dark:bg-[#0e0e10]">
+            <header class="h-16 flex items-center justify-between px-6 border-b dark:border-dim shrink-0">
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 text-gray-500"><i class="fas fa-bars"></i></button>
+                    <h1 class="font-bold text-xl tracking-tight text-blue-600">DIPANSHUBOT <span class="text-xs font-normal text-gray-400">VISION</span></h1>
+                </div>
+            </header>
+
+            <div id="chat-window" class="chat-container px-4 md:px-20 lg:px-48 space-y-8 pt-6">
+                <div id="welcome-screen" class="h-full flex flex-col items-center justify-center text-center space-y-4">
+                    <i class="fas fa-eye text-4xl text-blue-500"></i>
+                    <h2 class="text-2xl font-black dark:text-white">Upload an image to start</h2>
+                    <p class="text-gray-400 max-w-xs mx-auto text-sm">I can analyze photos, read text from images, or help you edit them with instructions.</p>
+                </div>
+            </div>
+
+            <footer class="p-6 md:px-20 lg:px-48">
+                <div class="max-w-4xl mx-auto">
+                    <div id="preview-area" class="image-preview-container flex items-center gap-4">
+                        <img id="image-preview" class="h-20 w-20 object-cover rounded-lg border-2 border-blue-500">
+                        <div class="flex-1">
+                            <p class="text-xs font-bold text-blue-500">IMAGE LOADED</p>
+                            <p class="text-[10px] text-gray-400">Ask a question or give an edit command</p>
+                        </div>
+                        <button onclick="clearImage()" class="p-2 text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+                    </div>
+
+                    <div class="flex items-end gap-2 bg-gray-50 dark:bg-[#1e1e20] rounded-[30px] border border-gray-100 dark:border-dim p-2 transition-all">
+                        <label class="w-12 h-12 flex items-center justify-center cursor-pointer text-gray-400 hover:text-blue-500 transition-colors">
+                            <i class="fas fa-image text-xl"></i>
+                            <input type="file" id="image-input" class="hidden" accept="image/*" onchange="handleImage(this)">
+                        </label>
+                        <textarea id="user-input" rows="1" class="w-full p-3 bg-transparent border-none focus:ring-0 resize-none dark:text-white" placeholder="Type or describe edits..."></textarea>
+                        <button onclick="sendMessage()" id="send-btn" class="w-12 h-12 flex items-center justify-center bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-all flex-shrink-0">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <script>
+        const state = {
+            apiKey: 'AIzaSyAhRjnWlxeQQAoN-xKFtBSyeDg3vICl2oo',
+            model: 'gemini-2.5-flash', // Multimodal capable
+            chats: [],
+            currentChatId: null,
+            pendingImage: null, // { mime: string, data: base64 }
+            darkMode: false
+        };
+
+        const dom = {
+            app: document.getElementById('app-root'),
+            loader: document.getElementById('loading'),
+            chatWindow: document.getElementById('chat-window'),
+            userInput: document.getElementById('user-input'),
+            previewArea: document.getElementById('preview-area'),
+            previewImg: document.getElementById('image-preview')
+        };
+
+        window.onload = () => {
+            dom.loader.style.display = 'none';
+            dom.app.style.display = 'flex';
+        };
+
+        // --- Image Handling ---
+        function handleImage(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const base64Data = e.target.result.split(',')[1];
+                state.pendingImage = { mime: file.type, data: base64Data };
+                dom.previewImg.src = e.target.result;
+                dom.previewArea.style.display = 'flex';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearImage() {
+            state.pendingImage = null;
+            dom.previewArea.style.display = 'none';
+            document.getElementById('image-input').value = '';
+        }
+
+        // --- Messaging with Vision ---
+        async function sendMessage() {
+            const text = dom.userInput.value.trim();
+            if (!text && !state.pendingImage) return;
+
+            if (!state.currentChatId) {
+                state.currentChatId = Date.now().toString();
+                state.chats.push({ id: state.currentChatId, messages: [] });
+            }
+
+            const chat = state.chats.find(c => c.id === state.currentChatId);
+            
+            // UI Update
+            document.getElementById('welcome-screen').style.display = 'none';
+            const userMsg = { role: 'user', content: text, image: state.pendingImage ? {...state.pendingImage} : null };
+            chat.messages.push(userMsg);
+            appendMsgUI('user', text, null, userMsg.image);
+            
+            dom.userInput.value = '';
+            const currentImg = state.pendingImage;
+            clearImage();
+
+            // AI Response
+            await streamVisionResponse(chat, text, currentImg);
+        }
+
+        async function streamVisionResponse(chat, text, image) {
+            const msgId = 'ai-' + Date.now();
+            appendMsgUI('assistant', '', msgId);
+            const displayEl = document.getElementById(msgId).querySelector('.prose');
+            let fullText = '';
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${state.model}:streamGenerateContent?alt=sse&key=${state.apiKey}`;
+                
+                // Construct parts for Gemini
+                const parts = [];
+                if (image) parts.push({ inline_data: { mime_type: image.mime, data: image.data } });
+                parts.push({ text: text || "Analyze this image." });
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ role: 'user', parts: parts }] })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = JSON.parse(line.slice(6));
+                            const token = data.candidates[0].content.parts[0].text || "";
+                            fullText += token;
+                            displayEl.innerHTML = marked.parse(fullText);
+                            dom.chatWindow.scrollTop = dom.chatWindow.scrollHeight;
+                        }
+                    }
+                }
+                chat.messages.push({ role: 'assistant', content: fullText });
+            } catch (err) {
+                displayEl.innerHTML = `<span class="text-red-500">Error: ${err.message}</span>`;
+            }
+        }
+
+        function appendMsgUI(role, content, id, image = null) {
+            const div = document.createElement('div');
+            div.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'} animate-in slide-in-from-bottom-2`;
+            if(id) div.id = id;
+
+            let imgHtml = image ? `<img src="data:${image.mime};base64,${image.data}" class="max-w-xs rounded-lg mb-2 border border-gray-200">` : '';
+
+            div.innerHTML = `
+                <div class="${role === 'user' ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-[#1e1e20] dark:text-gray-200'} max-w-[85%] rounded-[20px] p-4">
+                    ${imgHtml}
+                    <div class="prose dark:prose-invert text-sm">${marked.parse(content || '')}</div>
+                </div>
+            `;
+            dom.chatWindow.appendChild(div);
+            dom.chatWindow.scrollTop = dom.chatWindow.scrollHeight;
+        }
+
+        function createNewChat() { location.reload(); }
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); }
+        function toggleDarkMode() { document.documentElement.classList.toggle('dark'); }
+    </script>
+</body>
+</html>
